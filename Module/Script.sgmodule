@@ -1,5 +1,5 @@
 #!name=网络优化与增强
-#!desc=APNs 推送、代理兼容、QUIC 控制与防跳转
+#!desc=网络优化、服务增强、应用分流与联网管控
 #!category=xinian
 
 [General]
