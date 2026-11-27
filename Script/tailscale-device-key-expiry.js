@@ -1,10 +1,10 @@
 // Tailscale 设备密钥不过期
 // 青龙：在环境变量中启用 CLIENT_ID 和 CLIENT_SECRET。
+// 青龙推送沿用「系统设置 → 通知设置」；Surge 使用系统通知。
 // Surge：在本机副本中填写下面两项。OAuth 权限选 Devices → Core → Write。
 const CLIENT_ID = "";
 const CLIENT_SECRET = "";
 
-// 每次运行都会检查设备，并关闭待处理设备的密钥过期。
 // 青龙任务：task tailscale-device-key-expiry.js，定时规则：10 4 1 * *
 // Surge [Script] 配置：
 // Tailscale 设备密钥不过期 = type=cron, cronexp="10 4 1 * *", script-path=/Users/macstudio/SurgeScripts/tailscale-device-key-expiry.js, timeout=120
@@ -14,6 +14,30 @@ const IS_SURGE = typeof $httpClient !== "undefined";
 const https = IS_SURGE ? null : require("node:https");
 const API = "https://api.tailscale.com/api/v2";
 const BATCH_SIZE = 6;
+
+async function notify(subtitle, content) {
+  try {
+    if (IS_SURGE) {
+      $notification.post(SCRIPT_NAME, subtitle, content);
+      return;
+    }
+    if (typeof QLAPI === "undefined" || typeof QLAPI.systemNotify !== "function") {
+      console.log("通知未发送：青龙通知接口不可用，请通过 task 命令运行脚本");
+      return;
+    }
+    const result = await QLAPI.systemNotify({
+      title: SCRIPT_NAME,
+      content: `${subtitle}\n${content}`,
+    });
+    if (Number(result?.code) !== 200) {
+      console.log("通知未发送：青龙通知接口返回失败，请检查系统设置中的通知渠道");
+      return;
+    }
+    console.log("青龙已接受通知请求");
+  } catch {
+    console.log("通知未发送：调用通知接口失败，请检查通知设置");
+  }
+}
 
 function sendRequest(method, url, headers, body, callback) {
   if (IS_SURGE) {
@@ -107,7 +131,9 @@ async function main() {
   const devices = await readDevices(headers);
   const pending = devices.filter((device) => device.expiryDisabled === false);
   console.log(`设备 ${devices.length} 台，已关闭过期 ${devices.length - pending.length} 台，待设置 ${pending.length} 台`);
-  if (pending.length === 0) return;
+  if (pending.length === 0) {
+    return { subtitle: "检查完成", content: `检查 ${devices.length} 台设备，无需修改。` };
+  }
 
   for (let index = 0; index < pending.length; index += BATCH_SIZE) {
     await Promise.all(pending.slice(index, index + BATCH_SIZE).map(async (device) => {
@@ -131,15 +157,18 @@ async function main() {
     throw new Error(`还有 ${remaining.length} 台待设置：${remaining.map((device) => device.name).join("、")}`);
   }
   console.log(`已复查 ${verified.length} 台，所有设备均已关闭密钥过期`);
+  const verifiedIds = new Set(verified.map((device) => device.id));
+  const updated = pending.filter((device) => verifiedIds.has(device.id));
+  const details = updated.length > 0
+    ? `已关闭 ${updated.length} 台设备的密钥过期：${updated.map((device) => device.name).join("、")}`
+    : "待设置设备已不在当前列表。";
+  return { subtitle: "检查完成", content: `已复查 ${verified.length} 台设备。\n${details}` };
 }
 
-main().catch((error) => {
+main().then(({ subtitle, content }) => notify(subtitle, content)).catch(async (error) => {
   console.log(`检查未完成：${error.message}`);
-  if (IS_SURGE) {
-    $notification.post(SCRIPT_NAME, "检查未完成", error.message);
-  } else {
-    process.exitCode = 1;
-  }
+  if (!IS_SURGE) process.exitCode = 1;
+  await notify("检查未完成", error.message);
 }).finally(() => {
   if (IS_SURGE) $done();
 });
