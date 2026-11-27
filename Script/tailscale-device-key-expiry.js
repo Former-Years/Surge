@@ -1,26 +1,50 @@
-// 只需在本机副本中填写下面两项。OAuth 权限选 Devices → Core → Write。
+// Tailscale 设备密钥不过期
+// 青龙：在环境变量中启用 CLIENT_ID 和 CLIENT_SECRET。
+// Surge：在本机副本中填写下面两项。OAuth 权限选 Devices → Core → Write。
 const CLIENT_ID = "";
 const CLIENT_SECRET = "";
 
 // 每次运行都会检查设备，并关闭待处理设备的密钥过期。
-// 如需每季度自动运行，把下面一行去掉开头的 //，加到 Surge 的 [Script] 段。
-// Tailscale-Key-Expiry = type=cron, cronexp="10 4 1 * *", script-path=/Users/macstudio/SurgeScripts/tailscale-device-key-expiry.js, timeout=120
+// 青龙任务：task tailscale-device-key-expiry.js，定时规则：10 4 1 * *
+// Surge [Script] 配置：
+// Tailscale 设备密钥不过期 = type=cron, cronexp="10 4 1 * *", script-path=/Users/macstudio/SurgeScripts/tailscale-device-key-expiry.js, timeout=120
 
+const SCRIPT_NAME = "Tailscale 设备密钥不过期";
+const IS_SURGE = typeof $httpClient !== "undefined";
+const https = IS_SURGE ? null : require("node:https");
 const API = "https://api.tailscale.com/api/v2";
 const BATCH_SIZE = 6;
 
+function sendRequest(method, url, headers, body, callback) {
+  if (IS_SURGE) {
+    const options = { url, headers, timeout: 10, "auto-redirect": false, "auto-cookie": false };
+    if (body !== undefined) options.body = body;
+    $httpClient[method](options, (error, response, data) => callback(error, response?.status, data));
+    return;
+  }
+
+  const requestHeaders = { ...headers };
+  if (body !== undefined) requestHeaders["Content-Length"] = Buffer.byteLength(body);
+  const req = https.request(url, { method: method.toUpperCase(), headers: requestHeaders, timeout: 10000 }, (res) => {
+    let data = "";
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => { data += chunk; });
+    res.on("end", () => callback(null, res.statusCode, data));
+    res.on("error", (error) => callback(error));
+  });
+  req.on("timeout", () => req.destroy(new Error("Request timeout")));
+  req.on("error", (error) => callback(error));
+  req.end(body);
+}
+
 function request(method, path, { label, headers = {}, body, parse = true }) {
   return new Promise((resolve, reject) => {
-    const options = { url: `${API}${path}`, headers, timeout: 10, "auto-redirect": false, "auto-cookie": false };
-    if (body !== undefined) options.body = body;
-
-    $httpClient[method](options, (error, response, data) => {
-      const status = Number(response?.status);
-      if (response && !(status >= 200 && status < 300)) {
-        reject(new Error(`${label} HTTP ${status || "状态未知"}`));
+    sendRequest(method, `${API}${path}`, headers, body, (error, status, data) => {
+      if (status && !(status >= 200 && status < 300)) {
+        reject(new Error(`${label} HTTP ${status}`));
         return;
       }
-      if (error || !response) {
+      if (error || !status) {
         reject(new Error(`${label}网络请求失败`));
         return;
       }
@@ -70,10 +94,13 @@ async function readDevices(headers) {
 }
 
 async function main() {
-  const clientId = CLIENT_ID.trim();
-  const clientSecret = CLIENT_SECRET.trim();
+  console.log(`【${SCRIPT_NAME}】`);
+  const clientId = (IS_SURGE ? CLIENT_ID : process.env.CLIENT_ID || "").trim();
+  const clientSecret = (IS_SURGE ? CLIENT_SECRET : process.env.CLIENT_SECRET || "").trim();
   if (!clientId || !clientSecret) {
-    throw new Error("请先在本机脚本副本中填写 OAuth Client ID 和 Client Secret");
+    throw new Error(IS_SURGE
+      ? "请在本机脚本顶部填写 CLIENT_ID 和 CLIENT_SECRET"
+      : "请在青龙环境变量中填写并启用 CLIENT_ID 和 CLIENT_SECRET");
   }
 
   const headers = { Authorization: `Bearer ${await getAccessToken(clientId, clientSecret)}` };
@@ -107,6 +134,12 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.log(error.message);
-  $notification.post("Tailscale 设备密钥", "检查未完成", error.message);
-}).finally(() => $done());
+  console.log(`检查未完成：${error.message}`);
+  if (IS_SURGE) {
+    $notification.post(SCRIPT_NAME, "检查未完成", error.message);
+  } else {
+    process.exitCode = 1;
+  }
+}).finally(() => {
+  if (IS_SURGE) $done();
+});
