@@ -4,11 +4,14 @@
 
 [General]
 # > 代理检测
-skip-proxy = %APPEND% www.baidu.com,yunbusiness.ccb.com,wxh.wo.cn,gate.lagou.com,www.abchina.com.cn,www.shanbay.com,login-service.mobile-bank.psbc.com,mobile-bank.psbc.com,id6.me,iosapps.itunes.apple.com,*.byd.auto
+skip-proxy = %APPEND% www.baidu.com, yunbusiness.ccb.com, wxh.wo.cn, gate.lagou.com, www.abchina.com.cn, www.shanbay.com, login-service.mobile-bank.psbc.com, mobile-bank.psbc.com, id6.me
+always-real-ip = %APPEND% easy-login.10099.com.cn, *-update.xoyocdn.com, id6.me, open.e.189.cn
 # > DNS返回假IP
 always-real-ip = %APPEND% easy-login.10099.com.cn,*-update.xoyocdn.com,id6.me,open.e.189.cn
 
 [Rule]
+# > 代理检测
+DOMAIN,msmp.abchina.com.cn,𝗥𝗘𝗝𝗘𝗖𝗧
 # 苹果 APNs 推送：更新后开关飞行模式；无效则在「更多设置→高级设置」开启「包含所有网络」和「包含APNS」选项
 DOMAIN-SUFFIX,push.apple.com,𝗣𝗥𝗢𝗫𝗬
 DOMAIN-SUFFIX,akadns.net,𝗣𝗥𝗢𝗫𝗬
