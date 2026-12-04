@@ -6,8 +6,6 @@
 # > 代理检测
 skip-proxy = %APPEND% www.baidu.com, yunbusiness.ccb.com, wxh.wo.cn, gate.lagou.com, www.abchina.com.cn, www.shanbay.com, login-service.mobile-bank.psbc.com, mobile-bank.psbc.com, id6.me
 always-real-ip = %APPEND% easy-login.10099.com.cn, *-update.xoyocdn.com, id6.me, open.e.189.cn
-# > DNS返回假IP
-always-real-ip = %APPEND% easy-login.10099.com.cn,*-update.xoyocdn.com,id6.me,open.e.189.cn
 
 [Rule]
 # > 代理检测
@@ -58,6 +56,9 @@ DOMAIN,guzzoni.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
 DOMAIN,dejavu.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
 DOMAIN-SUFFIX,siri.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
 DOMAIN-SUFFIX,smoot.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
+# > AI 应用分流
+PROCESS-NAME,/Applications/ChatGPT.app/,𝗢𝗽𝗲𝗻𝗔𝗜,include-children #!MACOS-ONLY
+PROCESS-NAME,/Applications/Claude.app/,𝗖𝗹𝗮𝘂𝗱𝗲,include-children #!MACOS-ONLY
 # Adobe软件屏蔽
 PROCESS-NAME,"/Applications/Adobe Photoshop 2026/Adobe Photoshop 2026.app/",𝗥𝗘𝗝𝗘𝗖𝗧
 PROCESS-NAME,"/Applications/Adobe Illustrator 2026/Adobe Illustrator.app/",𝗥𝗘𝗝𝗘𝗖𝗧
@@ -76,7 +77,6 @@ DOMAIN,wip.adobe.com,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
 DOMAIN,lmlicenses.wip4.adobe.com,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
 DOMAIN,cloud.coreldraw.app,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
 DOMAIN,dev1.ipm.corel.public.corel.net,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
-DOMAIN,compute-1.amazonaws.com,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
 DOMAIN,origin-mc.corel.com,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
 DOMAIN,ipm.corel.com,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
 DOMAIN,iws.corel.com,𝗥𝗘𝗝𝗘𝗖𝗧,pre-matching #!MACOS-ONLY
