@@ -56,6 +56,8 @@ DOMAIN,guzzoni.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
 DOMAIN,dejavu.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
 DOMAIN-SUFFIX,siri.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
 DOMAIN-SUFFIX,smoot.apple.com,𝗗𝗜𝗥𝗘𝗖𝗧
+# AgentDock
+AND,((PROCESS-NAME,/Applications/AgentDock.app/,include-children),(DEST-PORT,7844)),𝗨𝗻𝗶𝘁𝗲𝗱 𝗦𝘁𝗮𝘁𝗲𝘀 #!MACOS-ONLY
 # > AI 应用分流
 PROCESS-NAME,/Applications/ChatGPT.app/,𝗢𝗽𝗲𝗻𝗔𝗜,include-children #!MACOS-ONLY
 PROCESS-NAME,/Applications/Claude.app/,𝗖𝗹𝗮𝘂𝗱𝗲,include-children #!MACOS-ONLY
